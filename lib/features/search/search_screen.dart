@@ -190,7 +190,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 ? _buildRecent(context, c)
                 : hasResults
                     ? ListView(
-                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 170),
                         children: <Widget>[
                           if (showSongs && songResults.isNotEmpty) ...<Widget>[
                             const PulseSectionTitle('Top results'),
@@ -272,7 +272,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
       );
     }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 170),
       children: <Widget>[
         Row(
           children: <Widget>[

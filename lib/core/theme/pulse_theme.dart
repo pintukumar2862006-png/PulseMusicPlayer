@@ -50,8 +50,15 @@ class PulseTheme {
           fontWeight: FontWeight.w600,
           color: c.textPrimary,
         ),
-        systemOverlayStyle:
-            c.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: Colors.transparent,
+          statusBarIconBrightness:
+              c.isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarColor: Colors.transparent,
+          systemNavigationBarDividerColor: Colors.transparent,
+          systemNavigationBarIconBrightness:
+              c.isDark ? Brightness.light : Brightness.dark,
+        ),
       ),
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       sliderTheme: SliderThemeData(

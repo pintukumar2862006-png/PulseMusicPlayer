@@ -109,7 +109,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             )
           else if (_tab == 0)
             SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 170),
               sliver: SliverList.builder(
                 itemCount: library.sortedSongs.length,
                 itemBuilder: (BuildContext context, int index) {
@@ -143,7 +143,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final List<String> keys = library.sortedKeys(groups);
 
     return SliverPadding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 170),
       sliver: SliverGrid(
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: 2,

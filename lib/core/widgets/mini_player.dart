@@ -22,7 +22,7 @@ class MiniPlayer extends ConsumerWidget {
     return GestureDetector(
       onTap: () => openNowPlaying(context),
       child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+        margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: c.surface,

@@ -21,7 +21,7 @@ class SettingsScreen extends ConsumerWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 30),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 170),
         children: <Widget>[
           Text(
             'Settings',

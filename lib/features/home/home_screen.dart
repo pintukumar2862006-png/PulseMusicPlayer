@@ -37,7 +37,7 @@ class HomeScreen extends ConsumerWidget {
 
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+        padding: const EdgeInsets.fromLTRB(20, 18, 20, 170),
         children: <Widget>[
           Row(
             children: <Widget>[
