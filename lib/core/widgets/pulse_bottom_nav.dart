@@ -63,6 +63,7 @@ class PulseBottomNav extends StatelessWidget {
                 builder: (BuildContext context, BoxConstraints constraints) {
                   final double itemWidth = constraints.maxWidth / 4;
                   return Stack(
+                    alignment: Alignment.center,
                     children: <Widget>[
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 250),

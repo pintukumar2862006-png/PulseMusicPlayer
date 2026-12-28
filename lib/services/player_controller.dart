@@ -32,9 +32,8 @@ class PlayerController extends ChangeNotifier {
       speed = value;
       notifyListeners();
     }));
-    _subs.add(handler.player.positionStream.listen(_onPosition));
     handler.queueNotifier.addListener(_onQueue);
-    _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) => _persist());
+    settings.addListener(_onSettingsChanged);
   }
 
   final PulseAudioHandler handler;
@@ -43,6 +42,7 @@ class PlayerController extends ChangeNotifier {
   final SettingsController settings;
 
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
+  StreamSubscription<Duration>? _positionSub;
   Timer? _saveTimer;
 
   bool playing = false;
@@ -69,15 +69,7 @@ class PlayerController extends ChangeNotifier {
 
   Duration? get duration => handler.player.duration;
 
-  bool get hasQueue => queue.isNotEmpty;
-
   bool get isSleepTimerRunning => _sleepTimer != null;
-
-  String get repeatLabel => switch (loopMode) {
-        LoopMode.off => 'Repeat off',
-        LoopMode.all => 'Repeat all',
-        LoopMode.one => 'Repeat one',
-      };
 
   // -------------------------------------------------------------- transport
 
@@ -109,18 +101,6 @@ class PlayerController extends ChangeNotifier {
 
   Future<void> seek(Duration position) => handler.seek(position);
 
-  Future<void> seekBy(int seconds) async {
-    final Duration target = handler.player.position + Duration(seconds: seconds);
-    final Duration? total = handler.player.duration;
-    if (target < Duration.zero) {
-      await handler.seek(Duration.zero);
-    } else if (total != null && target > total) {
-      await handler.seek(total);
-    } else {
-      await handler.seek(target);
-    }
-  }
-
   Future<void> toggleShuffle() async {
     final bool next = !handler.player.shuffleModeEnabled;
     if (next) {
@@ -150,8 +130,6 @@ class PlayerController extends ChangeNotifier {
   Future<void> insertIntoQueue(int index, Song song) => handler.insertAt(index, song);
 
   Future<void> moveInQueue(int from, int to) => handler.moveItem(from, to);
-
-  Future<void> clearQueue() => handler.clearQueue();
 
   // ------------------------------------------------------------ sleep timer
 
@@ -221,7 +199,43 @@ class PlayerController extends ChangeNotifier {
       final Song? song = current;
       if (song != null) library.onPlayRecorded(song.id);
     }
+    if (playing != wasPlaying) {
+      _syncPositionSub();
+      _syncSaveTimer();
+      if (!playing) _persist();
+    }
     notifyListeners();
+  }
+
+  void _onSettingsChanged() => _syncPositionSub();
+
+  /// The position timer only runs while playing with crossfade on,
+  /// so nothing ticks in the background when it is not needed.
+  void _syncPositionSub() {
+    final bool need = playing && settings.crossfadeSeconds > 0;
+    if (need && _positionSub == null) {
+      _positionSub = handler.player
+          .createPositionStream(
+            steps: 200,
+            minPeriod: const Duration(seconds: 1),
+            maxPeriod: const Duration(seconds: 1),
+          )
+          .listen(_onPosition);
+    } else if (!need && _positionSub != null) {
+      _positionSub!.cancel();
+      _positionSub = null;
+      if (_fading) _resetVolume();
+    }
+  }
+
+  /// Save the position every 15 seconds, and only while playing.
+  void _syncSaveTimer() {
+    if (playing && _saveTimer == null) {
+      _saveTimer = Timer.periodic(const Duration(seconds: 15), (_) => _persist());
+    } else if (!playing && _saveTimer != null) {
+      _saveTimer!.cancel();
+      _saveTimer = null;
+    }
   }
 
   void _onIndex(int? index) {
@@ -285,8 +299,10 @@ class PlayerController extends ChangeNotifier {
     for (final StreamSubscription<dynamic> sub in _subs) {
       sub.cancel();
     }
+    _positionSub?.cancel();
     _saveTimer?.cancel();
     _sleepTimer?.cancel();
+    settings.removeListener(_onSettingsChanged);
     handler.queueNotifier.removeListener(_onQueue);
     super.dispose();
   }

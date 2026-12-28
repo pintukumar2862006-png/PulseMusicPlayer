@@ -122,6 +122,7 @@ class PulseArtwork extends StatelessWidget {
             height: size,
             fit: BoxFit.cover,
             gaplessPlayback: true,
+            cacheWidth: (size * MediaQuery.devicePixelRatioOf(context)).round(),
           );
         },
       ),

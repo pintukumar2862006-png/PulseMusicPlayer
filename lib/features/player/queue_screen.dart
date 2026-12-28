@@ -147,12 +147,8 @@ class QueueScreen extends ConsumerWidget {
                                 size: 32,
                                 iconSize: 18,
                                 color: c.textSecondary,
-                                onTap: () => showSongActions(
-                                  context,
-                                  ref,
-                                  song,
-                                  inQueue: true,
-                                ),
+                                onTap: () =>
+                                    showSongActions(context, ref, song),
                               ),
                               ReorderableDragStartListener(
                                 index: index,

@@ -16,9 +16,8 @@ import 'pulse_widgets.dart';
 Future<void> showSongActions(
   BuildContext context,
   WidgetRef ref,
-  Song song, {
-  bool inQueue = false,
-}) async {
+  Song song,
+) async {
   final PlayerController player = ref.read(playerProvider);
   final LibraryController library = ref.read(libraryProvider);
 

@@ -147,7 +147,11 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
       _positionSub = ref
           .read(audioHandlerProvider)
           .player
-          .positionStream
+          .createPositionStream(
+            steps: 200,
+            minPeriod: const Duration(milliseconds: 500),
+            maxPeriod: const Duration(milliseconds: 500),
+          )
           .listen(_onPosition);
     }
   }

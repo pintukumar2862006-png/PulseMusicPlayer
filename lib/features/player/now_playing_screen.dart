@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -245,8 +246,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             scrollDirection: Axis.horizontal,
                             child: Row(
                               children: <Widget>[
-                                _ChipButton(
+                                PulseChip(
                                   label: 'Lyrics',
+                                  selected: false,
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => LyricsScreen(song: song),
@@ -254,8 +256,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                _ChipButton(
+                                PulseChip(
                                   label: 'Queue',
+                                  selected: false,
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => const QueueScreen(),
@@ -263,14 +266,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   ),
                                 ),
                                 const SizedBox(width: 8),
-                                _ChipButton(
+                                PulseChip(
                                   label: 'Equalizer',
+                                  selected: false,
                                   onTap: () => openEqualizer(context),
                                 ),
                                 const SizedBox(width: 8),
-                                _ChipButton(
+                                PulseChip(
                                   label: 'Timer',
-                                  active: player.isSleepTimerRunning,
+                                  selected: player.isSleepTimerRunning,
                                   onTap: () =>
                                       _showTimerSheet(context, player),
                                 ),
@@ -450,7 +454,7 @@ class _PlayButton extends StatelessWidget {
   }
 }
 
-class _SeekBar extends ConsumerWidget {
+class _SeekBar extends ConsumerStatefulWidget {
   const _SeekBar({
     required this.dragValue,
     required this.onChanged,
@@ -462,7 +466,38 @@ class _SeekBar extends ConsumerWidget {
   final ValueChanged<double> onChangeEnd;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SeekBar> createState() => _SeekBarState();
+}
+
+class _SeekBarState extends ConsumerState<_SeekBar> {
+  StreamSubscription<Duration>? _sub;
+  Duration _position = Duration.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    // A slower position stream (2 updates a second) is plenty for the bar.
+    _sub = ref
+        .read(audioHandlerProvider)
+        .player
+        .createPositionStream(
+          steps: 200,
+          minPeriod: const Duration(milliseconds: 500),
+          maxPeriod: const Duration(milliseconds: 500),
+        )
+        .listen((Duration position) {
+      if (mounted) setState(() => _position = position);
+    });
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final PulseColors c = context.colors;
     final AudioPlayer player = ref.watch(audioHandlerProvider).player;
 
@@ -471,69 +506,44 @@ class _SeekBar extends ConsumerWidget {
       builder: (BuildContext context, AsyncSnapshot<Duration?> durationSnap) {
         final Duration total = durationSnap.data ?? Duration.zero;
         final int maxMs = total.inMilliseconds > 0 ? total.inMilliseconds : 1;
-        return StreamBuilder<Duration>(
-          stream: player.positionStream,
-          builder:
-              (BuildContext context, AsyncSnapshot<Duration> positionSnap) {
-            final double position =
-                dragValue ?? (positionSnap.data ?? Duration.zero).inMilliseconds.toDouble();
-            final double value = position.clamp(0.0, maxMs.toDouble());
-            return Column(
-              children: <Widget>[
-                Slider(
-                  value: value,
-                  max: maxMs.toDouble(),
-                  onChanged: onChanged,
-                  onChangeEnd: onChangeEnd,
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: <Widget>[
-                      Text(
-                        formatDuration(
-                          Duration(milliseconds: value.round()),
-                        ),
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 11,
-                          color: c.textSecondary,
-                        ),
-                      ),
-                      Text(
-                        formatDuration(total),
-                        style: TextStyle(
-                          fontFamily: 'Montserrat',
-                          fontSize: 11,
-                          color: c.textSecondary,
-                        ),
-                      ),
-                    ],
+        final double position = widget.dragValue ??
+            _position.inMilliseconds.toDouble();
+        final double value = position.clamp(0.0, maxMs.toDouble());
+        return Column(
+          children: <Widget>[
+            Slider(
+              value: value,
+              max: maxMs.toDouble(),
+              onChanged: widget.onChanged,
+              onChangeEnd: widget.onChangeEnd,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: <Widget>[
+                  Text(
+                    formatDuration(Duration(milliseconds: value.round())),
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 11,
+                      color: c.textSecondary,
+                    ),
                   ),
-                ),
-              ],
-            );
-          },
+                  Text(
+                    formatDuration(total),
+                    style: TextStyle(
+                      fontFamily: 'Montserrat',
+                      fontSize: 11,
+                      color: c.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         );
       },
     );
-  }
-}
-
-class _ChipButton extends StatelessWidget {
-  const _ChipButton({
-    required this.label,
-    required this.onTap,
-    this.active = false,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool active;
-
-  @override
-  Widget build(BuildContext context) {
-    return PulseChip(label: label, selected: active, onTap: onTap);
   }
 }

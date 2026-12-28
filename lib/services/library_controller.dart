@@ -16,7 +16,15 @@ class LibraryController extends ChangeNotifier {
 
   final PulseStore store;
 
-  List<Song> songs = <Song>[];
+  List<Song> _songs = <Song>[];
+
+  List<Song> get songs => _songs;
+
+  set songs(List<Song> value) {
+    _songs = value;
+    _byIdCache = null;
+  }
+
   Map<int, int> playCounts = <int, int>{};
   Set<int> favourites = <int>{};
   List<int> history = <int>[];
@@ -186,11 +194,12 @@ class LibraryController extends ChangeNotifier {
   List<Song> get favouriteSongs =>
       sortedSongs.where((Song s) => favourites.contains(s.id)).toList();
 
+  Map<int, Song>? _byIdCache;
+
   Song? byId(int id) {
-    for (final Song song in songs) {
-      if (song.id == id) return song;
-    }
-    return null;
+    final Map<int, Song> map =
+        _byIdCache ??= <int, Song>{for (final Song s in songs) s.id: s};
+    return map[id];
   }
 
   // ---------------------------------------------------------------- stats
