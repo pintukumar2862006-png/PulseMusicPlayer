@@ -170,7 +170,7 @@ class CollectionCard extends StatelessWidget {
             aspectRatio: 1,
             child: artworkSong != null
                 ? PulseArtwork(song: artworkSong!, size: 200, radius: 16)
-                : PulseOrb(size: 200, radius: 16),
+                : PulseThumb(seed: title.hashCode, size: 200, radius: 16),
           ),
           const SizedBox(height: 10),
           Text(

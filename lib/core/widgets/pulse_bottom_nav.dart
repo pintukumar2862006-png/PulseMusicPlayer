@@ -67,14 +67,14 @@ class PulseBottomNav extends StatelessWidget {
                       AnimatedPositioned(
                         duration: const Duration(milliseconds: 250),
                         curve: Curves.easeOutCubic,
-                        left: itemWidth * currentIndex + (itemWidth - 52) / 2,
-                        top: 12,
-                        width: 52,
-                        height: 28,
+                        left: itemWidth * currentIndex + 6,
+                        top: 6,
+                        width: itemWidth - 12,
+                        height: 56,
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             color: capsuleColor,
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(28),
                           ),
                         ),
                       ),

@@ -22,38 +22,68 @@ class ArtworkCache {
   }
 }
 
-/// The glossy dark orb with a thin red rim, used when a song has no artwork.
-class PulseOrb extends StatelessWidget {
-  const PulseOrb({super.key, required this.size, this.radius, this.rim = true});
+/// The 8 gradient pairs used when a song has no artwork of its own.
+const List<List<Color>> pulseThumbGradients = <List<Color>>[
+  <Color>[Color(0xFF8E2DE2), Color(0xFFE9408A)], // purple - pink
+  <Color>[Color(0xFF2193B0), Color(0xFF6DD5ED)], // blue - cyan
+  <Color>[Color(0xFF11998E), Color(0xFF38EF7D)], // teal - green
+  <Color>[Color(0xFFF7971E), Color(0xFFFFD200)], // orange - yellow
+  <Color>[Color(0xFFCB2D3E), Color(0xFFF4773B)], // red - orange
+  <Color>[Color(0xFF4B3F9E), Color(0xFF3B82F6)], // indigo - blue
+  <Color>[Color(0xFFC33764), Color(0xFF7B2FF7)], // magenta - violet
+  <Color>[Color(0xFF0BA360), Color(0xFFA8E063)], // emerald - lime
+];
 
+/// The gradient pair for a song id. Same song always gets the same colour.
+List<Color> pulseThumbGradientFor(int seed) {
+  final int index = seed.abs() % pulseThumbGradients.length;
+  return pulseThumbGradients[index];
+}
+
+/// Fallback artwork: a colourful gradient with a white music note.
+/// The colour comes from [seed], so every song keeps its own colour.
+class PulseThumb extends StatelessWidget {
+  const PulseThumb({
+    super.key,
+    required this.seed,
+    required this.size,
+    this.radius = 12,
+    this.circle = false,
+  });
+
+  final int seed;
   final double size;
-  final double? radius;
-  final bool rim;
+  final double radius;
+  final bool circle;
 
   @override
   Widget build(BuildContext context) {
-    final PulseColors c = context.colors;
+    final List<Color> colors = pulseThumbGradientFor(seed);
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        shape: radius == null ? BoxShape.circle : BoxShape.rectangle,
-        borderRadius:
-            radius == null ? null : BorderRadius.circular(radius!),
-        gradient: RadialGradient(
-          center: const Alignment(-0.35, -0.45),
-          radius: 0.95,
-          colors: <Color>[c.artworkCore, c.artworkEdge],
+        shape: circle ? BoxShape.circle : BoxShape.rectangle,
+        borderRadius: circle ? null : BorderRadius.circular(radius),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: colors,
         ),
-        border: rim
-            ? Border.all(color: c.accent, width: size < 60 ? 1 : 1.6)
-            : null,
+      ),
+      child: Center(
+        child: Icon(
+          Icons.music_note_rounded,
+          color: Colors.white,
+          size: size * 0.42,
+        ),
       ),
     );
   }
 }
 
-/// Song artwork with the orb as a fallback.
+/// Song artwork. Shows the real cover when there is one, otherwise the
+/// colourful gradient with a white music note.
 class PulseArtwork extends StatelessWidget {
   const PulseArtwork({
     super.key,
@@ -79,7 +109,12 @@ class PulseArtwork extends StatelessWidget {
         builder: (BuildContext context, AsyncSnapshot<Uint8List?> snapshot) {
           final Uint8List? data = snapshot.data;
           if (data == null) {
-            return PulseOrb(size: size, radius: circle ? null : radius);
+            return PulseThumb(
+              seed: song.id,
+              size: size,
+              radius: radius,
+              circle: circle,
+            );
           }
           return Image.memory(
             data,

@@ -199,10 +199,9 @@ class _SmartMixCard extends StatelessWidget {
             Positioned(
               right: -30,
               top: -40,
-              child: Opacity(
-                opacity: 0.55,
-                child: PulseOrb(size: 190, rim: false),
-              ),
+              child: songs.isEmpty
+                  ? const PulseThumb(seed: 0, size: 190, circle: true)
+                  : PulseArtwork(song: songs.first, size: 190, circle: true),
             ),
             Positioned(
               left: 20,
