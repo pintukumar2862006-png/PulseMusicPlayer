@@ -240,35 +240,45 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                     const SizedBox(height: 12),
                     Row(
                       children: <Widget>[
-                        _ChipButton(
-                          label: 'Lyrics',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => LyricsScreen(song: song),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: <Widget>[
+                                _ChipButton(
+                                  label: 'Lyrics',
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => LyricsScreen(song: song),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _ChipButton(
+                                  label: 'Queue',
+                                  onTap: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const QueueScreen(),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                _ChipButton(
+                                  label: 'Equalizer',
+                                  onTap: () => openEqualizer(context),
+                                ),
+                                const SizedBox(width: 8),
+                                _ChipButton(
+                                  label: 'Timer',
+                                  active: player.isSleepTimerRunning,
+                                  onTap: () =>
+                                      _showTimerSheet(context, player),
+                                ),
+                              ],
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        _ChipButton(
-                          label: 'Queue',
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const QueueScreen(),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _ChipButton(
-                          label: 'EQ',
-                          onTap: () => openEqualizer(context),
-                        ),
-                        const SizedBox(width: 8),
-                        _ChipButton(
-                          label: 'Timer',
-                          active: player.isSleepTimerRunning,
-                          onTap: () => _showTimerSheet(context, player),
-                        ),
-                        const Spacer(),
+                        const SizedBox(width: 10),
                         GestureDetector(
                           onTap: () => _showSpeedSheet(context, player),
                           child: Text(

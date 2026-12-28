@@ -72,7 +72,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 28),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: <Widget>[
+              SizedBox(width: double.infinity, height: 0),
               const Spacer(flex: 3),
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(begin: 0, end: 1),

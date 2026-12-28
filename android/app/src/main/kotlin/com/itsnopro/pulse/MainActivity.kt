@@ -130,39 +130,104 @@ class MainActivity : AudioServiceActivity() {
         return songs
     }
 
-    /** Embedded album artwork for one song, as JPEG bytes. */
+    /**
+     * Album artwork for one song, as JPEG bytes.
+     * Tries the picture embedded in the file first, then the album art
+     * MediaStore keeps, then Android's own thumbnail loader.
+     */
     private fun queryArtwork(songId: Long, size: Int): ByteArray? {
         val uri = ContentUris.withAppendedId(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             songId
         )
+
+        var path: String? = null
+        var albumId: Long = -1
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val bitmap = contentResolver.loadThumbnail(uri, Size(size, size), null)
-                val out = ByteArrayOutputStream()
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
-                bitmap.recycle()
-                return out.toByteArray()
-            }
-            var path: String? = null
             contentResolver.query(
                 uri,
-                arrayOf(MediaStore.Audio.Media.DATA),
+                arrayOf(
+                    MediaStore.Audio.Media.DATA,
+                    MediaStore.Audio.Media.ALBUM_ID
+                ),
                 null,
                 null,
                 null
             )?.use { cursor ->
-                if (cursor.moveToFirst()) path = cursor.getString(0)
+                if (cursor.moveToFirst()) {
+                    path = cursor.getString(0)
+                    albumId = cursor.getLong(1)
+                }
             }
-            if (path == null) return null
-            val retriever = MediaMetadataRetriever()
-            retriever.setDataSource(path)
-            val art = retriever.embeddedPicture
-            retriever.release()
-            return art
-        } catch (error: Exception) {
-            return null
+        } catch (_: Exception) {
         }
+
+        // 1. Picture embedded in the file (ID3 APIC, MP4 cover, FLAC picture).
+        if (!path.isNullOrEmpty()) {
+            val retriever = MediaMetadataRetriever()
+            try {
+                retriever.setDataSource(path)
+                val art = retriever.embeddedPicture
+                if (art != null && art.isNotEmpty()) return art
+            } catch (_: Exception) {
+            } finally {
+                try {
+                    retriever.release()
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        // 2. The album art MediaStore caches for this album.
+        if (albumId > 0) {
+            try {
+                val albumUri = ContentUris.withAppendedId(
+                    Uri.parse("content://media/external/audio/albumart"),
+                    albumId
+                )
+                contentResolver.openInputStream(albumUri)?.use { input ->
+                    val bytes = input.readBytes()
+                    if (bytes.isNotEmpty()) return bytes
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // 2b. A cover image sitting in the same folder as the song.
+        if (!path.isNullOrEmpty()) {
+            try {
+                val dir = java.io.File(path).parentFile
+                if (dir != null) {
+                    val names = arrayOf(
+                        "cover.jpg", "cover.jpeg", "cover.png",
+                        "folder.jpg", "folder.jpeg",
+                        "albumart.jpg", "albumartsmall.jpg"
+                    )
+                    for (name in names) {
+                        val file = java.io.File(dir, name)
+                        if (file.exists() && file.length() > 0) {
+                            return file.readBytes()
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+
+        // 3. Android's thumbnail loader.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            try {
+                val bitmap = contentResolver.loadThumbnail(uri, Size(size, size), null)
+                val out = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                bitmap.recycle()
+                val bytes = out.toByteArray()
+                if (bytes.isNotEmpty()) return bytes
+            } catch (_: Exception) {
+            }
+        }
+
+        return null
     }
 
     private fun applyEffects(sessionId: Int, bass: Int, virt: Int) {
