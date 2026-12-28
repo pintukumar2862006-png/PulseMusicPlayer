@@ -28,6 +28,7 @@ class MainActivity : AudioServiceActivity() {
 
     private var bassBoost: BassBoost? = null
     private var virtualizer: Virtualizer? = null
+    private var effectSessionId: Int = 0
     private var pendingDelete: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -167,10 +168,11 @@ class MainActivity : AudioServiceActivity() {
     private fun applyEffects(sessionId: Int, bass: Int, virt: Int) {
         if (sessionId == 0) return
 
-        if (bassBoost?.audioSessionId != sessionId) {
+        if (effectSessionId != sessionId) {
             releaseEffects()
             bassBoost = BassBoost(0, sessionId)
             virtualizer = Virtualizer(0, sessionId)
+            effectSessionId = sessionId
         }
 
         bassBoost?.let { effect ->
@@ -194,6 +196,7 @@ class MainActivity : AudioServiceActivity() {
         }
         bassBoost = null
         virtualizer = null
+        effectSessionId = 0
     }
 
     private fun deleteSongs(uris: List<String>, result: MethodChannel.Result) {

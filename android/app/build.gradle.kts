@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.itsnopro.pulse"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
