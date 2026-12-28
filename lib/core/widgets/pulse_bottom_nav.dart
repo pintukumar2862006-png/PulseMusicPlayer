@@ -3,76 +3,23 @@ import 'package:flutter/material.dart';
 import '../theme/pulse_colors.dart';
 import 'mini_player.dart';
 
-/// The one Path shared by the painter and the clipper of the bottom bar.
-/// A low raised hump: flat top, rounded shoulders, steep sides and
-/// bottom corners that flare out into thin pointed tips.
-Path pulseNavPath(double w, double h) {
-  final Path path = Path();
-  path.moveTo(0, h);
-  path.cubicTo(.04 * w, .96 * h, .075 * w, .88 * h, .08 * w, .70 * h);
-  path.lineTo(.095 * w, .40 * h);
-  path.cubicTo(.105 * w, .14 * h, .125 * w, 0, .165 * w, 0);
-  path.lineTo(.835 * w, 0);
-  path.cubicTo(.875 * w, 0, .895 * w, .14 * h, .905 * w, .40 * h);
-  path.lineTo(.92 * w, .70 * h);
-  path.cubicTo(.925 * w, .88 * h, .96 * w, .96 * h, w, h);
-  path.close();
-  return path;
-}
-
-/// Fills the shape and draws the 2dp outline along the same Path.
-class PulseNavPainter extends CustomPainter {
-  const PulseNavPainter({required this.fill, required this.outline});
-
-  final Color fill;
-  final Color outline;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final Path path = pulseNavPath(size.width, size.height);
-    canvas.drawPath(path, Paint()..color = fill);
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = outline
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant PulseNavPainter oldDelegate) =>
-      oldDelegate.fill != fill || oldDelegate.outline != outline;
-}
-
-/// Clips the navigation items to the same Path, so taps outside the shape
-/// fall through to the page behind it.
-class PulseNavClipper extends CustomClipper<Path> {
-  @override
-  Path getClip(Size size) => pulseNavPath(size.width, size.height);
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
-}
-
 class _NavEntry {
-  const _NavEntry(this.icon, this.activeIcon, this.label);
+  const _NavEntry(this.icon, this.label);
 
   final IconData icon;
-  final IconData activeIcon;
   final String label;
 }
 
 const List<_NavEntry> _entries = <_NavEntry>[
-  _NavEntry(Icons.home_outlined, Icons.home_rounded, 'Home'),
-  _NavEntry(Icons.library_music_outlined, Icons.library_music_rounded, 'Library'),
-  _NavEntry(Icons.search_rounded, Icons.search_rounded, 'Search'),
-  _NavEntry(Icons.settings_outlined, Icons.settings_rounded, 'Settings'),
+  _NavEntry(Icons.home_outlined, 'Home'),
+  _NavEntry(Icons.library_music_outlined, 'Library'),
+  _NavEntry(Icons.search_rounded, 'Search'),
+  _NavEntry(Icons.settings_outlined, 'Settings'),
 ];
 
-/// Bottom navigation: the mini player above, the raised hump shape below.
-/// Everything outside the shape stays transparent and tappable.
+/// Floating pill bottom navigation.
+/// Only the pill is filled; the rest of the bar area stays transparent and
+/// lets taps through to the page behind it.
 class PulseBottomNav extends StatelessWidget {
   const PulseBottomNav({
     super.key,
@@ -88,12 +35,14 @@ class PulseBottomNav extends StatelessWidget {
     final PulseColors c = context.colors;
     final double bottomInset = MediaQuery.of(context).padding.bottom;
 
-    final Color fill = c.isDark ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
-    final Color outline =
-        c.isDark ? const Color(0xFFFFFFFF) : const Color(0xFF0D0D0F);
-    final Color inactive =
-        c.isDark ? const Color(0xFF85858A) : const Color(0xFF6B6B72);
-    const Color active = Color(0xFFE0191E);
+    final Color barColor =
+        c.isDark ? const Color(0xFF222222) : const Color(0xFFFFFFFF);
+    final Color capsuleColor =
+        c.isDark ? const Color(0xFF383838) : const Color(0xFFEEEEEE);
+    final Color idleColor =
+        c.isDark ? const Color(0xFFCFCFCF) : const Color(0xFF333333);
+    final Color selectedColor =
+        c.isDark ? const Color(0xFFFFFFFF) : const Color(0xFF111111);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -101,47 +50,53 @@ class PulseBottomNav extends StatelessWidget {
         const MiniPlayer(),
         const SizedBox(height: 8),
         Padding(
-          padding: EdgeInsets.only(left: 15, right: 15, bottom: bottomInset),
-          child: SizedBox(
-            height: 64,
-            child: LayoutBuilder(
-              builder: (BuildContext context, BoxConstraints constraints) {
-                final double w = constraints.maxWidth;
-                return Stack(
-                  children: <Widget>[
-                    Positioned.fill(
-                      child: IgnorePointer(
-                        child: CustomPaint(
-                          painter: PulseNavPainter(fill: fill, outline: outline),
+          padding: EdgeInsets.only(left: 16, right: 16, bottom: bottomInset + 10),
+          child: Container(
+            height: 68,
+            decoration: BoxDecoration(
+              color: barColor,
+              borderRadius: BorderRadius.circular(34),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(34),
+              child: LayoutBuilder(
+                builder: (BuildContext context, BoxConstraints constraints) {
+                  final double itemWidth = constraints.maxWidth / 4;
+                  return Stack(
+                    children: <Widget>[
+                      AnimatedPositioned(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeOutCubic,
+                        left: itemWidth * currentIndex + (itemWidth - 52) / 2,
+                        top: 12,
+                        width: 52,
+                        height: 28,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: capsuleColor,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
                         ),
                       ),
-                    ),
-                    Positioned.fill(
-                      child: ClipPath(
-                        clipper: PulseNavClipper(),
-                        child: Stack(
-                          children: <Widget>[
-                            for (int i = 0; i < _entries.length; i++)
-                              Positioned(
-                                left: w * (0.14 + i * 0.24) - 34,
-                                top: 0,
-                                bottom: 0,
-                                width: 68,
-                                child: _NavItem(
-                                  entry: _entries[i],
-                                  selected: i == currentIndex,
-                                  activeColor: active,
-                                  inactiveColor: inactive,
-                                  onTap: () => onSelected(i),
-                                ),
+                      Row(
+                        children: <Widget>[
+                          for (int i = 0; i < _entries.length; i++)
+                            Expanded(
+                              child: _PillItem(
+                                entry: _entries[i],
+                                selected: i == currentIndex,
+                                color: i == currentIndex
+                                    ? selectedColor
+                                    : idleColor,
+                                onTap: () => onSelected(i),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
-                    ),
-                  ],
-                );
-              },
+                    ],
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -150,24 +105,21 @@ class PulseBottomNav extends StatelessWidget {
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _PillItem extends StatelessWidget {
+  const _PillItem({
     required this.entry,
     required this.selected,
-    required this.activeColor,
-    required this.inactiveColor,
+    required this.color,
     required this.onTap,
   });
 
   final _NavEntry entry;
   final bool selected;
-  final Color activeColor;
-  final Color inactiveColor;
+  final Color color;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Color color = selected ? activeColor : inactiveColor;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
@@ -175,14 +127,17 @@ class _NavItem extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.center,
         mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Icon(selected ? entry.activeIcon : entry.icon, size: 22, color: color),
-          const SizedBox(height: 3),
+          SizedBox(
+            height: 28,
+            child: Center(child: Icon(entry.icon, size: 22, color: color)),
+          ),
+          const SizedBox(height: 2),
           Text(
             entry.label,
             maxLines: 1,
             style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 9.5,
+              fontFamily: 'Poppins',
+              fontSize: 11,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
               color: color,
             ),
