@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
-import 'package:on_audio_query_pluse/on_audio_query.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 import '../data/models.dart';
 import '../data/pulse_store.dart';
+import 'media_scanner.dart';
 
 enum LibrarySort { title, dateAdded, duration }
 
@@ -15,7 +15,6 @@ class LibraryController extends ChangeNotifier {
   LibraryController(this.store);
 
   final PulseStore store;
-  final OnAudioQuery _query = OnAudioQuery();
 
   List<Song> songs = <Song>[];
   Map<int, int> playCounts = <int, int>{};
@@ -54,51 +53,26 @@ class LibraryController extends ChangeNotifier {
         return permission;
       }
 
-      final models = await _query.querySongs(
-        sortType: SongSortType.DATE_ADDED,
-        orderType: OrderType.DESC_OR_GREATER,
-        uriType: UriType.EXTERNAL,
-        ignoreCase: true,
-      );
-
-      total = models.length;
+      final List<Song> found = await MediaScanner.querySongs();
+      total = found.length;
       final bool hideShort = store.hideShortAudio;
       final List<String> folders = store.scanFolders;
       final List<Song> next = <Song>[];
       final Set<int> seen = <int>{};
 
-      for (final SongModel model in models) {
+      for (final Song song in found) {
         scanned++;
         if (scanned % 150 == 0) notifyListeners();
 
-        final int duration = model.duration ?? 0;
-        if (duration <= 0) continue;
-        if (hideShort && duration < 30000) continue;
-        if (!seen.add(model.id)) continue;
+        if (hideShort && song.durationMs < 30000) continue;
+        if (!seen.add(song.id)) continue;
 
-        final String path = model.data;
+        final String path = song.path ?? '';
         if (folders.isNotEmpty &&
             !folders.any((String folder) => path.startsWith(folder))) {
           continue;
         }
-
-        final String rawTitle = model.title.trim();
-        next.add(
-          Song(
-            id: model.id,
-            title: (rawTitle.isEmpty || rawTitle == '<unknown>')
-                ? model.displayNameWOExt
-                : rawTitle,
-            artist: _clean(model.artist, 'Unknown artist'),
-            album: _clean(model.album, 'Unknown album'),
-            uri: model.uri ?? 'content://media/external/audio/media/${model.id}',
-            path: path,
-            durationMs: duration,
-            albumId: model.albumId,
-            dateAdded: model.dateAdded ?? 0,
-            size: model.size,
-          ),
-        );
+        next.add(song);
       }
 
       songs = next;
@@ -112,12 +86,6 @@ class LibraryController extends ChangeNotifier {
       notifyListeners();
       return ScanOutcome.failed;
     }
-  }
-
-  String _clean(String? value, String fallback) {
-    final String text = (value ?? '').trim();
-    if (text.isEmpty || text == '<unknown>') return fallback;
-    return text;
   }
 
   Future<ScanOutcome> _ensurePermission() async {

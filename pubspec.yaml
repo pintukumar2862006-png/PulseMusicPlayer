@@ -12,7 +12,6 @@ dependencies:
   flutter_riverpod: ^2.6.1
   just_audio: ^0.10.6
   audio_service: ^0.18.19
-  on_audio_query_pluse: ^3.0.7
   permission_handler: ^13.1.1
   hive: ^2.2.3
   hive_flutter: ^1.1.0

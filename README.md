@@ -25,8 +25,8 @@ Pulse is a premium, 100% offline Android music player built with Flutter. No int
 
 ## Tech stack
 
-- Flutter 3.50 (Dart 3.14), Riverpod, just_audio, audio_service, on_audio_query_pluse, permission_handler, Hive, path_provider, share_plus, file_picker.
-- A small Kotlin platform channel in `MainActivity.kt` for bass boost, virtualizer and the system delete confirmation.
+- Flutter 3.50 (Dart 3.14), Riverpod, just_audio, audio_service, permission_handler, Hive, path_provider, share_plus, file_picker.
+- A small Kotlin platform channel in `MainActivity.kt` for the MediaStore library scan and album artwork, bass boost, virtualizer and the system delete confirmation. `on_audio_query` was dropped because it has not been updated since 2023; the native query replaces it.
 
 ## Project structure
 
@@ -44,6 +44,7 @@ lib/
   services/
     pulse_audio_handler.dart   just_audio + audio_service engine
     player_controller.dart     queue, repeat, shuffle, speed, sleep timer, crossfade
+    media_scanner.dart         MediaStore query and artwork over the platform channel
     library_controller.dart    scanning, sorting, play counts, favourites
     settings_controller.dart   preferences
     playlists_controller.dart  playlists, M3U, backup

@@ -1,32 +1,24 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:on_audio_query_pluse/on_audio_query.dart';
 
 import '../../data/models.dart';
+import '../../services/media_scanner.dart';
 import '../theme/pulse_colors.dart';
 
 /// Loads album artwork once per album and keeps it in memory.
 class ArtworkCache {
   ArtworkCache._();
 
-  static final Map<int, Future<Uint8List?>> _futures = <int, Future<Uint8List?>>{};
+  static final Map<int, Future<Uint8List?>> _futures =
+      <int, Future<Uint8List?>>{};
 
   static Future<Uint8List?> of(Song song) {
     final int key = song.albumId ?? -song.id;
-    return _futures.putIfAbsent(key, () async {
-      try {
-        return await OnAudioQuery().queryArtwork(
-          song.albumId ?? song.id,
-          song.albumId != null ? ArtworkType.ALBUM : ArtworkType.AUDIO,
-          size: 400,
-          format: ArtworkFormat.JPEG,
-          quality: 85,
-        );
-      } catch (error) {
-        return null;
-      }
-    });
+    return _futures.putIfAbsent(
+      key,
+      () => MediaScanner.queryArtwork(song.id, size: 400),
+    );
   }
 }
 

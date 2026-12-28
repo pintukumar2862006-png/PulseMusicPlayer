@@ -1,13 +1,18 @@
 package com.itsnopro.pulse
 
 import android.app.Activity
+import android.content.ContentUris
 import android.content.Intent
+import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.media.audiofx.BassBoost
 import android.media.audiofx.Virtualizer
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.util.Size
 import com.ryanheise.audioservice.AudioServiceActivity
+import java.io.ByteArrayOutputStream
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
@@ -48,6 +53,20 @@ class MainActivity : AudioServiceActivity() {
                         result.success(null)
                     }
 
+                    "querySongs" -> {
+                        try {
+                            result.success(querySongs())
+                        } catch (error: Exception) {
+                            result.error("scan_failed", error.message, null)
+                        }
+                    }
+
+                    "queryArtwork" -> {
+                        val songId = (call.argument<Number>("songId") ?: 0).toLong()
+                        val size = call.argument<Int>("size") ?: 400
+                        result.success(queryArtwork(songId, size))
+                    }
+
                     "deleteSongs" -> {
                         val uris = call.argument<List<String>>("uris") ?: emptyList()
                         deleteSongs(uris, result)
@@ -56,6 +75,93 @@ class MainActivity : AudioServiceActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** All music files MediaStore knows about, newest first. */
+    private fun querySongs(): List<Map<String, Any?>> {
+        val songs = ArrayList<Map<String, Any?>>()
+        val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        val projection = arrayOf(
+            MediaStore.Audio.Media._ID,
+            MediaStore.Audio.Media.TITLE,
+            MediaStore.Audio.Media.ARTIST,
+            MediaStore.Audio.Media.ALBUM,
+            MediaStore.Audio.Media.ALBUM_ID,
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.DATA,
+            MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.SIZE,
+            MediaStore.Audio.Media.DISPLAY_NAME
+        )
+        val selection =
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.DURATION} > 0"
+        val sortOrder = "${MediaStore.Audio.Media.DATE_ADDED} DESC"
+
+        contentResolver.query(collection, projection, selection, null, sortOrder)?.use { cursor ->
+            val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+            val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+            val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+            val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+            val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+            val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+            val dateCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+            val sizeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+            val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+
+            while (cursor.moveToNext()) {
+                val id = cursor.getLong(idCol)
+                val item = HashMap<String, Any?>()
+                item["id"] = id.toInt()
+                item["title"] = cursor.getString(titleCol) ?: ""
+                item["artist"] = cursor.getString(artistCol) ?: ""
+                item["album"] = cursor.getString(albumCol) ?: ""
+                item["albumId"] = cursor.getLong(albumIdCol).toInt()
+                item["durationMs"] = cursor.getLong(durationCol).toInt()
+                item["path"] = cursor.getString(dataCol) ?: ""
+                item["uri"] = ContentUris.withAppendedId(collection, id).toString()
+                item["dateAdded"] = cursor.getLong(dateCol).toInt()
+                item["size"] = cursor.getLong(sizeCol).toInt()
+                item["displayName"] = cursor.getString(nameCol) ?: ""
+                songs.add(item)
+            }
+        }
+        return songs
+    }
+
+    /** Embedded album artwork for one song, as JPEG bytes. */
+    private fun queryArtwork(songId: Long, size: Int): ByteArray? {
+        val uri = ContentUris.withAppendedId(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            songId
+        )
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val bitmap = contentResolver.loadThumbnail(uri, Size(size, size), null)
+                val out = ByteArrayOutputStream()
+                bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+                bitmap.recycle()
+                return out.toByteArray()
+            }
+            var path: String? = null
+            contentResolver.query(
+                uri,
+                arrayOf(MediaStore.Audio.Media.DATA),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) path = cursor.getString(0)
+            }
+            if (path == null) return null
+            val retriever = MediaMetadataRetriever()
+            retriever.setDataSource(path)
+            val art = retriever.embeddedPicture
+            retriever.release()
+            return art
+        } catch (error: Exception) {
+            return null
+        }
     }
 
     private fun applyEffects(sessionId: Int, bass: Int, virt: Int) {
