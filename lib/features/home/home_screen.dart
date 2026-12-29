@@ -187,21 +187,26 @@ class _SmartMixCard extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: c.border),
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[c.surfaceAlt, c.surface],
-          ),
         ),
         clipBehavior: Clip.antiAlias,
         child: Stack(
+          fit: StackFit.expand,
           children: <Widget>[
-            Positioned(
-              right: -30,
-              top: -40,
-              child: songs.isEmpty
-                  ? const PulseThumb(seed: 0, size: 190, circle: true)
-                  : PulseArtwork(song: songs.first, size: 190, circle: true),
+            Image.asset(
+              'assets/images/smart_mix_cover.png',
+              fit: BoxFit.cover,
+              alignment: Alignment.centerRight,
+            ),
+            // Soft dark fade on the left so the white text stays readable.
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: <Color>[Color(0xB3000000), Color(0x00000000)],
+                  stops: <double>[0.0, 0.62],
+                ),
+              ),
             ),
             Positioned(
               left: 20,
@@ -211,22 +216,22 @@ class _SmartMixCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  Text(
+                  const Text(
                     'Smart Mix',
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
+                      color: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  const Text(
                     'Made from your most played',
                     style: TextStyle(
                       fontFamily: 'Montserrat',
                       fontSize: 12.5,
-                      color: c.textSecondary,
+                      color: Color(0xCCFFFFFF),
                     ),
                   ),
                 ],

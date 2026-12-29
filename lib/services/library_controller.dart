@@ -216,6 +216,29 @@ class LibraryController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Finds a song from an "Open with" uri (content://... or file://...).
+  Song? findByUri(String raw) {
+    final String uri = raw.trim();
+    if (uri.isEmpty) return null;
+    final Match? media = RegExp(r'/audio/media/(\d+)').firstMatch(uri);
+    if (media != null) {
+      final Song? found = byId(int.tryParse(media.group(1)!) ?? -1);
+      if (found != null) return found;
+    }
+    String path = uri;
+    if (uri.startsWith('file://')) {
+      try {
+        path = Uri.parse(uri).toFilePath();
+      } catch (_) {
+        // keep the raw value
+      }
+    }
+    for (final Song song in songs) {
+      if (song.path == path || song.uri == uri) return song;
+    }
+    return null;
+  }
+
   bool isFavourite(int songId) => favourites.contains(songId);
 
   Future<void> toggleFavourite(int songId) async {

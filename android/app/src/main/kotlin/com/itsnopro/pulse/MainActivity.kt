@@ -9,6 +9,7 @@ import android.media.audiofx.BassBoost
 import android.media.audiofx.Virtualizer
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.MediaStore
 import android.util.Size
 import com.ryanheise.audioservice.AudioServiceActivity
@@ -31,12 +32,35 @@ class MainActivity : AudioServiceActivity() {
     private var effectSessionId: Int = 0
     private var pendingDelete: MethodChannel.Result? = null
 
+    private var channel: MethodChannel? = null
+    private var launchUri: String? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Opened from "Open with" in another app?
+        launchUri = intent?.dataString
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val uri = intent.dataString
+        if (uri != null) {
+            if (channel == null) launchUri = uri else channel?.invokeMethod("openUri", uri)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
-            .setMethodCallHandler { call, result ->
+        channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL)
+        channel?.setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "getLaunchUri" -> {
+                        result.success(launchUri)
+                        launchUri = null
+                    }
+
                     "applyAudioEffects" -> {
                         val sessionId = call.argument<Int>("sessionId") ?: 0
                         val bass = call.argument<Int>("bassBoost") ?: 0

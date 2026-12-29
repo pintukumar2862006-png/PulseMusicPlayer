@@ -8,6 +8,7 @@ import '../../core/theme/pulse_colors.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../services/library_controller.dart';
 import '../../services/player_controller.dart';
+import '../../services/platform_bridge.dart';
 import '../../services/providers.dart';
 import '../shell/main_shell.dart';
 
@@ -120,7 +121,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     await player.restoreSession();
     if (!mounted) return;
 
-    await Navigator.of(context).pushReplacement(
+    Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 450),
         pageBuilder: (_, __, ___) => const MainShell(),
@@ -133,6 +134,13 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
             FadeTransition(opacity: animation, child: child),
       ),
     );
+
+    // Opened with a music file from another app? Play it.
+    final String? pending = PulsePlatform.pendingUri.value;
+    if (pending != null) {
+      PulsePlatform.pendingUri.value = null;
+      await PulsePlatform.onOpenUri?.call(pending);
+    }
   }
 
   double _barFactor(int index, double t) {

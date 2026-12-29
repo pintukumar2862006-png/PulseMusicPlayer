@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:just_audio/just_audio.dart';
 
+import 'data/models.dart';
+import 'services/platform_bridge.dart';
+
 import 'app.dart';
 import 'data/pulse_store.dart';
 import 'services/equalizer_controller.dart';
@@ -60,6 +63,23 @@ Future<void> main() async {
     loudness: loudness,
     store: store,
   );
+
+  // Another app opening a music file with Pulse ("Open with").
+  Future<void> openFromOtherApp(String rawUri) async {
+    Song? song = library.findByUri(rawUri);
+    if (song == null) {
+      await library.scan();
+      song = library.findByUri(rawUri);
+    }
+    if (song != null) {
+      await playerController.playSong(song, library.sortedSongs);
+    }
+  }
+
+  PulsePlatform.listen();
+  PulsePlatform.onOpenUri = openFromOtherApp;
+  final String? launchUri = await PulsePlatform.takeLaunchUri();
+  if (launchUri != null) PulsePlatform.pendingUri.value = launchUri;
 
   runApp(
     ProviderScope(
