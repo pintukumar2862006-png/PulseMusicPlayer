@@ -7,7 +7,6 @@ import '../../core/widgets/pulse_widgets.dart';
 import '../../core/widgets/song_actions.dart';
 import '../../data/models.dart';
 import '../../services/player_controller.dart';
-import '../../services/playlists_controller.dart';
 import '../../services/providers.dart';
 
 class QueueScreen extends ConsumerWidget {
@@ -142,13 +141,26 @@ class QueueScreen extends ConsumerWidget {
                               if (isCurrent)
                                 Icon(Icons.graphic_eq_rounded,
                                     size: 18, color: c.accent),
-                              PulseIconButton(
-                                icon: Icons.more_vert_rounded,
-                                size: 32,
-                                iconSize: 18,
-                                color: c.textSecondary,
-                                onTap: () =>
-                                    showSongActions(context, ref, song),
+                              Builder(
+                                builder: (BuildContext context) {
+                                  Offset? origin;
+                                  return Listener(
+                                    onPointerDown: (PointerDownEvent e) =>
+                                        origin = e.position,
+                                    child: PulseIconButton(
+                                      icon: Icons.more_vert_rounded,
+                                      size: 32,
+                                      iconSize: 18,
+                                      color: c.textSecondary,
+                                      onTap: () => showSongActions(
+                                        context,
+                                        ref,
+                                        song,
+                                        origin: origin,
+                                      ),
+                                    ),
+                                  );
+                                },
                               ),
                               ReorderableDragStartListener(
                                 index: index,
@@ -170,34 +182,51 @@ class QueueScreen extends ConsumerWidget {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
-                  child: PulsePillButton(
-                    label: 'SAVE AS PLAYLIST · ${formatDurationMs(
-                      queue.fold<int>(
-                        0,
-                        (int sum, Song song) => sum + song.durationMs,
-                      ),
-                    )}',
-                    expand: true,
-                    height: 44,
-                    onTap: () async {
-                      final String? name =
-                          await askForPlaylistName(context, ref);
-                      if (name == null) return;
-                      final PlaylistsController playlists =
-                          ref.read(playlistsProvider);
-                      await playlists.create(
-                        name,
-                        songIds: queue.map((Song s) => s.id).toList(),
-                      );
-                      if (!context.mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Saved as "$name"')),
-                      );
-                    },
-                  ),
+                  child: _SaveQueueButton(queue: queue),
                 ),
               ],
             ),
+    );
+  }
+}
+
+/// "Save as playlist" button that shows a spinner while the playlist is saved.
+class _SaveQueueButton extends ConsumerStatefulWidget {
+  const _SaveQueueButton({required this.queue});
+
+  final List<Song> queue;
+
+  @override
+  ConsumerState<_SaveQueueButton> createState() => _SaveQueueButtonState();
+}
+
+class _SaveQueueButtonState extends ConsumerState<_SaveQueueButton> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final String total = formatDurationMs(
+      widget.queue.fold<int>(0, (int sum, Song song) => sum + song.durationMs),
+    );
+    return PulsePillButton(
+      label: 'SAVE AS PLAYLIST · $total',
+      expand: true,
+      height: 44,
+      busy: _busy,
+      onTap: () async {
+        final String? name = await askForPlaylistName(context, ref);
+        if (name == null) return;
+        setState(() => _busy = true);
+        await ref.read(playlistsProvider).create(
+              name,
+              songIds: widget.queue.map((Song s) => s.id).toList(),
+            );
+        if (!context.mounted) return;
+        setState(() => _busy = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Saved as "$name"')),
+        );
+      },
     );
   }
 }

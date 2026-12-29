@@ -10,21 +10,21 @@ import '../../services/playlists_controller.dart';
 import '../../services/providers.dart';
 import '../theme/pulse_colors.dart';
 import '../utils/format.dart';
+import 'motion.dart';
 import 'pulse_widgets.dart';
 
 /// Opens the three dot menu for a song.
 Future<void> showSongActions(
   BuildContext context,
   WidgetRef ref,
-  Song song,
-) async {
+  Song song, {
+  Offset? origin,
+}) async {
   final PlayerController player = ref.read(playerProvider);
   final LibraryController library = ref.read(libraryProvider);
 
-  await showModalBottomSheet<void>(
-    context: context,
-    builder: (BuildContext sheetContext) {
-      final PulseColors c = sheetContext.colors;
+  Widget buildSheet(BuildContext sheetContext) {
+    final PulseColors c = sheetContext.colors;
 
       Widget row(IconData icon, String label, VoidCallback onTap,
           {Color? color}) {
@@ -149,7 +149,32 @@ Future<void> showSongActions(
           ],
         ),
       );
-    },
+  }
+
+  // Opens from the point that was tapped when we know it.
+  if (origin != null) {
+    await showOriginMenu<void>(
+      context: context,
+      origin: origin,
+      builder: (BuildContext dialogContext) {
+        final PulseColors c = dialogContext.colors;
+        return Align(
+          alignment: Alignment.bottomCenter,
+          child: Material(
+            color: c.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            clipBehavior: Clip.antiAlias,
+            child: buildSheet(dialogContext),
+          ),
+        );
+      },
+    );
+    return;
+  }
+
+  await showModalBottomSheet<void>(
+    context: context,
+    builder: buildSheet,
   );
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../data/models.dart';
 import '../../services/library_controller.dart';
@@ -26,6 +27,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   Timer? _debounce;
   String _query = '';
   int _filter = 0;
+  bool _expanded = false;
   List<String> _recent = <String>[];
 
   @override
@@ -117,71 +119,27 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         children: <Widget>[
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-            child: Row(
-              children: <Widget>[
-                Expanded(
-                  child: Text(
-                    'Search',
-                    style: TextStyle(
-                      fontFamily: 'Montserrat',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w600,
-                      color: c.textPrimary,
-                    ),
-                  ),
-                ),
-                PulseIconButton(
-                  icon: Icons.tune_rounded,
-                  iconSize: 20,
-                  color: c.textSecondary,
-                  onTap: () => setState(() => _filter = 0),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: TextField(
-              controller: _controller,
-              onChanged: _onChanged,
-              onSubmitted: (String value) => _saveSearch(value),
-              textInputAction: TextInputAction.search,
-              style: TextStyle(
-                fontFamily: 'Montserrat',
-                fontSize: 13.5,
-                color: c.textPrimary,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (Widget child, Animation<double> animation) =>
+                  SizeTransition(
+                sizeFactor: animation,
+                axisAlignment: -1,
+                child: FadeTransition(opacity: animation, child: child),
               ),
-              decoration: InputDecoration(
-                hintText: 'Songs, artists, albums',
-                prefixIcon: Icon(Icons.search_rounded,
-                    size: 20, color: c.textSecondary),
-                suffixIcon: _controller.text.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: Icon(Icons.close_rounded,
-                            size: 18, color: c.textSecondary),
-                        onPressed: () {
-                          _controller.clear();
-                          setState(() => _query = '');
-                        },
-                      ),
-              ),
+              child: _expanded ? _searchField(c) : _searchTitle(c),
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 34,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: _filters.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (BuildContext context, int index) => PulseChip(
-                label: _filters[index],
-                selected: _filter == index,
-                onTap: () => setState(() => _filter = index),
-              ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: GlideTabs(
+              labels: _filters,
+              index: _filter,
+              onTap: (int index) => setState(() => _filter = index),
             ),
           ),
           const SizedBox(height: 8),
@@ -260,6 +218,71 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _searchTitle(PulseColors c) {
+    return Row(
+      key: const ValueKey<String>('title'),
+      children: <Widget>[
+        Expanded(
+          child: Text(
+            'Search',
+            style: TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: c.textPrimary,
+            ),
+          ),
+        ),
+        PulseIconButton(
+          icon: Icons.search_rounded,
+          iconSize: 22,
+          onTap: () => setState(() => _expanded = true),
+        ),
+        PulseIconButton(
+          icon: Icons.tune_rounded,
+          iconSize: 20,
+          color: c.textSecondary,
+          onTap: () => setState(() => _filter = 0),
+        ),
+      ],
+    );
+  }
+
+  Widget _searchField(PulseColors c) {
+    return Row(
+      key: const ValueKey<String>('field'),
+      children: <Widget>[
+        Expanded(
+          child: TextField(
+            controller: _controller,
+            autofocus: true,
+            onChanged: _onChanged,
+            onSubmitted: (String value) => _saveSearch(value),
+            textInputAction: TextInputAction.search,
+            style: TextStyle(
+              fontFamily: 'Montserrat',
+              fontSize: 13.5,
+              color: c.textPrimary,
+            ),
+            decoration: const InputDecoration(
+              hintText: 'Songs, artists, albums',
+              prefixIcon: Icon(Icons.search_rounded, size: 20),
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        PulseIconButton(
+          icon: Icons.close_rounded,
+          onTap: () => setState(() {
+            _expanded = false;
+            _controller.clear();
+            _query = '';
+          }),
+        ),
+      ],
     );
   }
 

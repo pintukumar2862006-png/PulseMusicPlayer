@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../core/widgets/song_row.dart';
 import '../../data/models.dart';
@@ -77,14 +79,19 @@ class HomeScreen extends ConsumerWidget {
               ),
             )
           else
-            SizedBox(
-              height: 150,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: recent.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 14),
-                itemBuilder: (BuildContext context, int index) =>
-                    ArtworkTile(song: recent[index]),
+            VelocityTilt(
+              builder: (BuildContext context, ValueListenable<double> tilt) =>
+                  SizedBox(
+                height: 150,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: recent.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 14),
+                  itemBuilder: (BuildContext context, int index) => TiltItem(
+                    tilt: tilt,
+                    child: ArtworkTile(song: recent[index]),
+                  ),
+                ),
               ),
             ),
           const SizedBox(height: 24),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../core/widgets/song_row.dart';
 import '../../core/widgets/song_actions.dart';
@@ -55,14 +56,27 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
               color: c.textPrimary,
             ),
           ),
-          content: Text(
-            '"${playlist.name}" will be removed. Your songs stay on the phone.',
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 13,
-              height: 1.5,
-              color: c.textSecondary,
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(
+                '"${playlist.name}" will be removed. Your songs stay on the phone.',
+                style: TextStyle(
+                  fontFamily: 'Montserrat',
+                  fontSize: 13,
+                  height: 1.5,
+                  color: c.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 18),
+              // Hold the button for a moment to delete.
+              HoldToConfirmButton(
+                label: 'HOLD TO DELETE',
+                height: 44,
+                onConfirmed: () => Navigator.of(dialogContext).pop(true),
+              ),
+            ],
           ),
           actions: <Widget>[
             TextButton(
@@ -73,18 +87,6 @@ class _PlaylistDetailScreenState extends ConsumerState<PlaylistDetailScreen> {
                   fontFamily: 'Montserrat',
                   fontSize: 13,
                   color: c.textSecondary,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: Text(
-                'Delete',
-                style: TextStyle(
-                  fontFamily: 'Montserrat',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: c.accent,
                 ),
               ),
             ),

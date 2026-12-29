@@ -131,7 +131,9 @@ class PulseArtwork extends StatelessWidget {
 }
 
 /// Flat pill button: solid fill, thin border, no shadow.
-class PulsePillButton extends StatelessWidget {
+/// It leans slightly towards the finger (magnetic) and can turn into a
+/// small spinner while an action runs (button to progress).
+class PulsePillButton extends StatefulWidget {
   const PulsePillButton({
     super.key,
     required this.label,
@@ -140,6 +142,7 @@ class PulsePillButton extends StatelessWidget {
     this.expand = false,
     this.height = 46,
     this.enabled = true,
+    this.busy = false,
   });
 
   final String label;
@@ -148,51 +151,91 @@ class PulsePillButton extends StatelessWidget {
   final bool expand;
   final double height;
   final bool enabled;
+  final bool busy;
+
+  @override
+  State<PulsePillButton> createState() => _PulsePillButtonState();
+}
+
+class _PulsePillButtonState extends State<PulsePillButton> {
+  Offset _magnet = Offset.zero;
+
+  void _pull(Offset local) {
+    final Size? size = context.size;
+    if (size == null || size.isEmpty) return;
+    final double dx = ((local.dx / size.width) - 0.5) * 2;
+    final double dy = ((local.dy / size.height) - 0.5) * 2;
+    setState(() {
+      _magnet = Offset(
+        (dx * 4).clamp(-4.0, 4.0),
+        (dy * 2).clamp(-2.0, 2.0),
+      );
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final PulseColors c = context.colors;
-    final Widget content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: <Widget>[
-        if (icon != null) ...<Widget>[
-          Icon(icon, size: 15, color: c.onSolid),
-          const SizedBox(width: 8),
-        ],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontFamily: 'Montserrat',
-              fontSize: 11.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.2,
-              color: c.onSolid,
-            ),
-          ),
-        ),
-      ],
-    );
+    final Widget content = widget.busy
+        ? SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2, color: c.onSolid),
+          )
+        : Row(
+            mainAxisSize: widget.expand ? MainAxisSize.max : MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              if (widget.icon != null) ...<Widget>[
+                Icon(widget.icon, size: 15, color: c.onSolid),
+                const SizedBox(width: 8),
+              ],
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 1.2,
+                    color: c.onSolid,
+                  ),
+                ),
+              ),
+            ],
+          );
 
     return Opacity(
-      opacity: enabled ? 1 : 0.45,
-      child: Material(
-        color: c.solid,
-        borderRadius: BorderRadius.circular(height / 2),
-        child: InkWell(
-          onTap: enabled ? onTap : null,
-          borderRadius: BorderRadius.circular(height / 2),
-          child: Container(
-            height: height,
-            padding: EdgeInsets.symmetric(horizontal: expand ? 16 : 22),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(height / 2),
-              border: Border.all(color: c.solidBorder, width: 1.2),
+      opacity: widget.enabled ? 1 : 0.45,
+      child: Listener(
+        onPointerDown: (PointerDownEvent e) => _pull(e.localPosition),
+        onPointerMove: (PointerMoveEvent e) => _pull(e.localPosition),
+        onPointerUp: (_) => setState(() => _magnet = Offset.zero),
+        onPointerCancel: (_) => setState(() => _magnet = Offset.zero),
+        child: TweenAnimationBuilder<Offset>(
+          tween: Tween<Offset>(end: _magnet),
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOut,
+          builder: (BuildContext context, Offset offset, Widget? child) =>
+              Transform.translate(offset: offset, child: child),
+          child: Material(
+            color: c.solid,
+            borderRadius: BorderRadius.circular(widget.height / 2),
+            child: InkWell(
+              onTap: widget.enabled && !widget.busy ? widget.onTap : null,
+              borderRadius: BorderRadius.circular(widget.height / 2),
+              child: Container(
+                height: widget.height,
+                padding: EdgeInsets.symmetric(horizontal: widget.expand ? 16 : 22),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(widget.height / 2),
+                  border: Border.all(color: c.solidBorder, width: 1.2),
+                ),
+                child: content,
+              ),
             ),
-            child: content,
           ),
         ),
       ),

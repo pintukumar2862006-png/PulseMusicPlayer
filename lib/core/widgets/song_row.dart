@@ -71,12 +71,21 @@ class SongRow extends ConsumerWidget {
             ),
             if (trailing != null) trailing!,
             if (showMenu)
-              PulseIconButton(
-                icon: Icons.more_vert_rounded,
-                size: 34,
-                iconSize: 18,
-                color: c.textSecondary,
-                onTap: () => showSongActions(context, ref, song),
+              Builder(
+                builder: (BuildContext context) {
+                  Offset? origin;
+                  return Listener(
+                    onPointerDown: (PointerDownEvent e) => origin = e.position,
+                    child: PulseIconButton(
+                      icon: Icons.more_vert_rounded,
+                      size: 34,
+                      iconSize: 18,
+                      color: c.textSecondary,
+                      onTap: () =>
+                          showSongActions(context, ref, song, origin: origin),
+                    ),
+                  );
+                },
               ),
           ],
         ),

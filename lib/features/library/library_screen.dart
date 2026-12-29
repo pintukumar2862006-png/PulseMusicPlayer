@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../core/widgets/song_row.dart';
 import '../../data/models.dart';
@@ -30,101 +31,120 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final PulseColors c = context.colors;
     final LibraryController library = ref.watch(libraryProvider);
     final PlayerController player = ref.watch(playerProvider);
+    final bool loading = library.songs.isEmpty && library.scanning;
 
     return SafeArea(
-      child: CustomScrollView(
-        slivers: <Widget>[
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 350),
+        switchInCurve: Curves.easeOut,
+        switchOutCurve: Curves.easeIn,
+        child: loading
+            ? Column(
+                key: const ValueKey<String>('skeleton'),
                 children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          'Library',
-                          style: TextStyle(
-                            fontFamily: 'Montserrat',
-                            fontSize: 22,
-                            fontWeight: FontWeight.w600,
-                            color: c.textPrimary,
-                          ),
-                        ),
-                      ),
-                      PulseIconButton(
-                        icon: Icons.search_rounded,
-                        iconSize: 22,
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const SearchScreen(),
-                          ),
-                        ),
-                      ),
-                    ],
+                  _header(context, library, player),
+                  const Expanded(child: PulseSkeletonList()),
+                ],
+              )
+            : CustomScrollView(
+                key: const ValueKey<String>('content'),
+                slivers: <Widget>[
+                  SliverToBoxAdapter(
+                    child: _header(context, library, player),
                   ),
-                  const SizedBox(height: 14),
-                  SizedBox(
-                    height: 34,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: _tabs.length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
-                      itemBuilder: (BuildContext context, int index) => PulseChip(
-                        label: _tabs[index],
-                        selected: _tab == index,
-                        onTap: () => setState(() => _tab = index),
+                  if (library.songs.isEmpty)
+                    SliverFillRemaining(
+                      hasScrollBody: false,
+                      child: PulseEmptyState(
+                        icon: Icons.library_music_outlined,
+                        title: 'Nothing here yet',
+                        message: 'Scan your phone to fill the library.',
+                        actionLabel: 'SCAN MY MUSIC',
+                        onAction: () => library.scan(),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  if (_tab == 0)
-                    PulsePillButton(
-                      label: 'SHUFFLE ALL · ${library.songs.length} SONGS',
-                      icon: Icons.shuffle_rounded,
-                      expand: true,
-                      height: 42,
-                      enabled: library.songs.isNotEmpty,
-                      onTap: () => player.shufflePlay(library.sortedSongs),
-                    ),
-                  if (_tab == 0) const SizedBox(height: 8),
+                    )
+                  else if (_tab == 0)
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 170),
+                      sliver: SliverList.builder(
+                        itemCount: library.sortedSongs.length,
+                        itemBuilder: (BuildContext context, int index) {
+                          final Song song = library.sortedSongs[index];
+                          final bool playing = player.current?.id == song.id;
+                          return SongRow(
+                            song: song,
+                            selected: playing,
+                            onTap: () =>
+                                player.playSong(song, library.sortedSongs),
+                          );
+                        },
+                      ),
+                    )
+                  else
+                    _buildGrouped(context, library, player),
                 ],
               ),
+      ),
+    );
+  }
+
+  Widget _header(
+    BuildContext context,
+    LibraryController library,
+    PlayerController player,
+  ) {
+    final PulseColors c = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  'Library',
+                  style: TextStyle(
+                    fontFamily: 'Montserrat',
+                    fontSize: 22,
+                    fontWeight: FontWeight.w600,
+                    color: c.textPrimary,
+                  ),
+                ),
+              ),
+              PulseIconButton(
+                icon: Icons.search_rounded,
+                iconSize: 22,
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SearchScreen(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: GlideTabs(
+              labels: _tabs,
+              index: _tab,
+              onTap: (int index) => setState(() => _tab = index),
             ),
           ),
-          if (library.songs.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: PulseEmptyState(
-                icon: Icons.library_music_outlined,
-                title: 'Nothing here yet',
-                message: 'Scan your phone to fill the library.',
-                actionLabel: 'SCAN MY MUSIC',
-                onAction: () => library.scan(),
-              ),
-            )
-          else if (_tab == 0)
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 170),
-              sliver: SliverList.builder(
-                itemCount: library.sortedSongs.length,
-                itemBuilder: (BuildContext context, int index) {
-                  final Song song = library.sortedSongs[index];
-                  final bool playing = player.current?.id == song.id;
-                  return SongRow(
-                    song: song,
-                    selected: playing,
-                    onTap: () => player.playSong(song, library.sortedSongs),
-                  );
-                },
-              ),
-            )
-          else
-            _buildGrouped(context, library, player),
+          const SizedBox(height: 16),
+          if (_tab == 0)
+            PulsePillButton(
+              label: 'SHUFFLE ALL · ${library.songs.length} SONGS',
+              icon: Icons.shuffle_rounded,
+              expand: true,
+              height: 42,
+              enabled: library.songs.isNotEmpty,
+              onTap: () => player.shufflePlay(library.sortedSongs),
+            ),
+          if (_tab == 0) const SizedBox(height: 8),
         ],
       ),
     );

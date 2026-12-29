@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../services/library_controller.dart';
 import '../../services/player_controller.dart';
@@ -50,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingRow(
             title: 'Gapless playback',
             subtitle: 'No silence',
-            trailing: _PulseSwitch(
+            trailing: SquashSwitch(
               value: settings.gapless,
               onChanged: settings.setGapless,
             ),
@@ -72,7 +73,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingRow(
             title: 'Hide short audio',
             subtitle: 'Under 30 seconds',
-            trailing: _PulseSwitch(
+            trailing: SquashSwitch(
               value: settings.hideShortAudio,
               onChanged: (bool value) async {
                 await settings.setHideShortAudio(value);
@@ -83,7 +84,7 @@ class SettingsScreen extends ConsumerWidget {
           _SettingRow(
             title: 'Headset controls',
             subtitle: 'Buttons and gestures',
-            trailing: _PulseSwitch(
+            trailing: SquashSwitch(
               value: settings.headsetControls,
               onChanged: settings.setHeadsetControls,
             ),
@@ -298,6 +299,7 @@ class SettingsScreen extends ConsumerWidget {
       isScrollControlled: true,
       builder: (BuildContext sheetContext) {
         final PulseColors c = sheetContext.colors;
+        bool saving = false;
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setSheetState) {
             return SafeArea(
@@ -361,10 +363,14 @@ class SettingsScreen extends ConsumerWidget {
                         label: 'SAVE AND RESCAN',
                         expand: true,
                         height: 44,
+                        busy: saving,
                         onTap: () async {
-                          Navigator.of(sheetContext).pop();
+                          setSheetState(() => saving = true);
                           await settings.setScanFolders(selected.toList());
                           await library.scan();
+                          if (sheetContext.mounted) {
+                            Navigator.of(sheetContext).pop();
+                          }
                         },
                       ),
                     ),
@@ -524,31 +530,6 @@ class _SettingRow extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _PulseSwitch extends StatelessWidget {
-  const _PulseSwitch({required this.value, required this.onChanged});
-
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final PulseColors c = context.colors;
-    return Switch(
-      value: value,
-      onChanged: onChanged,
-      thumbColor: WidgetStateProperty.resolveWith<Color>(
-        (Set<WidgetState> states) =>
-            states.contains(WidgetState.selected) ? Colors.white : c.textSecondary,
-      ),
-      trackColor: WidgetStateProperty.resolveWith<Color>(
-        (Set<WidgetState> states) =>
-            states.contains(WidgetState.selected) ? c.accent : c.border,
-      ),
-      trackOutlineColor: WidgetStateProperty.all<Color>(Colors.transparent),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../services/equalizer_controller.dart';
 import '../../services/providers.dart';
@@ -68,24 +69,7 @@ class EqualizerScreen extends ConsumerWidget {
                             .toList(),
                       ),
                     ),
-                    Switch(
-                      value: eq.enabled,
-                      onChanged: eq.setEnabled,
-                      thumbColor: WidgetStateProperty.resolveWith<Color>(
-                        (Set<WidgetState> states) => states
-                                .contains(WidgetState.selected)
-                            ? Colors.white
-                            : c.textSecondary,
-                      ),
-                      trackColor: WidgetStateProperty.resolveWith<Color>(
-                        (Set<WidgetState> states) =>
-                            states.contains(WidgetState.selected)
-                                ? c.accent
-                                : c.border,
-                      ),
-                      trackOutlineColor:
-                          WidgetStateProperty.all<Color>(Colors.transparent),
-                    ),
+                    SquashSwitch(value: eq.enabled, onChanged: eq.setEnabled),
                   ],
                 ),
                 const SizedBox(height: 18),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/theme/pulse_colors.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../data/models.dart';
 import '../../services/library_controller.dart';
@@ -217,11 +218,8 @@ class _LyricsScreenState extends ConsumerState<LyricsScreen> {
           overflow: TextOverflow.ellipsis,
         ),
         actions: <Widget>[
-          PulseIconButton(
-            icon: favourite
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
-            color: favourite ? c.accent : c.textSecondary,
+          LiquidHeart(
+            selected: favourite,
             onTap: () => library.toggleFavourite(widget.song.id),
           ),
           const SizedBox(width: 8),

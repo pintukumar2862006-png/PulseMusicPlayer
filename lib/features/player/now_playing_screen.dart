@@ -7,6 +7,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../../core/theme/pulse_colors.dart';
 import '../../core/utils/format.dart';
+import '../../core/widgets/motion.dart';
 import '../../core/widgets/pulse_widgets.dart';
 import '../../core/widgets/song_actions.dart';
 import '../../data/models.dart';
@@ -177,17 +178,28 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             ],
                           ),
                         ),
-                        PulseIconButton(
-                          icon: favourite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          color: favourite ? c.accent : c.textSecondary,
+                        LiquidHeart(
+                          selected: favourite,
                           onTap: () => library.toggleFavourite(song.id),
                         ),
-                        PulseIconButton(
-                          icon: Icons.more_vert_rounded,
-                          color: c.textSecondary,
-                          onTap: () => showSongActions(context, ref, song),
+                        Builder(
+                          builder: (BuildContext context) {
+                            Offset? origin;
+                            return Listener(
+                              onPointerDown: (PointerDownEvent e) =>
+                                  origin = e.position,
+                              child: PulseIconButton(
+                                icon: Icons.more_vert_rounded,
+                                color: c.textSecondary,
+                                onTap: () => showSongActions(
+                                  context,
+                                  ref,
+                                  song,
+                                  origin: origin,
+                                ),
+                              ),
+                            );
+                          },
                         ),
                       ],
                     ),
