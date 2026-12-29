@@ -23,11 +23,12 @@ const List<_NavEntry> _entries = <_NavEntry>[
 class PulseBottomNav extends StatelessWidget {
   const PulseBottomNav({
     super.key,
-    required this.currentIndex,
+    required this.currentPage,
     required this.onSelected,
   });
 
-  final int currentIndex;
+  /// Page position of the PageView (0..3), so the capsule follows the swipe.
+  final double currentPage;
   final ValueChanged<int> onSelected;
 
   @override
@@ -65,10 +66,8 @@ class PulseBottomNav extends StatelessWidget {
                   return Stack(
                     alignment: Alignment.center,
                     children: <Widget>[
-                      AnimatedPositioned(
-                        duration: const Duration(milliseconds: 250),
-                        curve: Curves.easeOutCubic,
-                        left: itemWidth * currentIndex + 6,
+                      Positioned(
+                        left: itemWidth * currentPage + 6,
                         top: 6,
                         width: itemWidth - 12,
                         height: 56,
@@ -85,8 +84,8 @@ class PulseBottomNav extends StatelessWidget {
                             Expanded(
                               child: _PillItem(
                                 entry: _entries[i],
-                                selected: i == currentIndex,
-                                color: i == currentIndex
+                                selected: i == currentPage.round(),
+                                color: i == currentPage.round()
                                     ? selectedColor
                                     : idleColor,
                                 onTap: () => onSelected(i),
